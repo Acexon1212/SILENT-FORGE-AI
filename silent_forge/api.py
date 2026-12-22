@@ -18,6 +18,7 @@ from silent_forge.otcharts_data import fetch_candles as fetch_otc_candles
 from silent_forge.otcharts_data import fetch_symbols as fetch_otc_symbols
 from silent_forge.otcharts_data import fetch_usage as fetch_otc_usage
 from silent_forge.signal_engine import evaluate
+from silent_forge.telegram_auth import TelegramAuthError, validate_init_data
 
 WEBAPP_FILE = Path(__file__).resolve().parent.parent / "web" / "index.html"
 
@@ -66,6 +67,19 @@ async def root():
     if not WEBAPP_FILE.is_file():
         raise HTTPException(status_code=500, detail="Mini App HTML file is missing")
     return FileResponse(WEBAPP_FILE, media_type="text/html")
+
+
+@app.get("/api/auth/me")
+async def auth_me(
+    x_telegram_init_data: str | None = Header(default=None),
+) -> dict:
+    if not settings.telegram_bot_token:
+        raise HTTPException(status_code=503, detail="Telegram authentication is not configured.")
+    try:
+        identity = validate_init_data(x_telegram_init_data or "", settings.telegram_bot_token)
+    except TelegramAuthError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    return {"authenticated": True, **identity}
 
 
 @app.get("/api/markets")
