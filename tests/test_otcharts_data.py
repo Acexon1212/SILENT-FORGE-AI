@@ -70,3 +70,58 @@ def test_usage_parser_exposes_quota_without_spending_it():
         result = _get_usage("test-key")
     assert result["requests"]["remaining"] == 188
     assert result["books"] == ["otc"]
+
+def test_non_finite_prices_are_rejected():
+    payload = {"candles": [{
+        "time": 1_800_000_000,
+        "open": 1.1,
+        "high": float("nan"),
+        "low": 0.9,
+        "close": 1.05,
+        "volume": 1,
+    }]}
+    with (
+        patch("silent_forge.otcharts_data._request", return_value=payload),
+        pytest.raises(OTChartsError, match="invalid OHLCV"),
+    ):
+        _get_candles("EURUSD_otc", "test-key", 100)
+
+
+@pytest.mark.parametrize("timestamps", [
+    [1_800_000_060, 1_800_000_000],
+    [1_800_000_000, 1_800_000_000],
+])
+def test_out_of_order_or_duplicate_timestamps_are_rejected(timestamps):
+    payload = {"candles": [
+        {
+            "time": timestamp,
+            "open": 1.1,
+            "high": 1.2,
+            "low": 1.0,
+            "close": 1.15,
+            "volume": 1,
+        }
+        for timestamp in timestamps
+    ]}
+    with (
+        patch("silent_forge.otcharts_data._request", return_value=payload),
+        pytest.raises(OTChartsError, match="strictly chronological"),
+    ):
+        _get_candles("EURUSD_otc", "test-key", 100)
+
+
+def test_calculated_missing_minute_bars_are_reported():
+    payload = {"candles": [
+        {
+            "time": timestamp,
+            "open": 1.1,
+            "high": 1.2,
+            "low": 1.0,
+            "close": 1.15,
+            "volume": 1,
+        }
+        for timestamp in (1_800_000_000, 1_800_000_180)
+    ]}
+    with patch("silent_forge.otcharts_data._request", return_value=payload):
+        result = _get_candles("EURUSD_otc", "test-key", 100)
+    assert result["gaps"]["calculated_missing_bars"] == 2
