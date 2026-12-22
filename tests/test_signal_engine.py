@@ -26,11 +26,12 @@ def test_signal_contains_strategy_and_non_probability_score():
     data = candles()
     # Force a breakout candle with elevated volume, while keeping a normal range.
     last = data[-1]
-    data[-1] = Candle(last.timestamp_ms, last.close, last.close + 0.5, last.close - 0.01,
-                      last.close + 0.4, 300)
+    previous = data[-2]
+    data[-1] = Candle(last.timestamp_ms, previous.close, previous.close + 0.08,
+                      previous.close - 0.01, previous.close + 0.05, 300)
     decision = evaluate("BTCUSDT", data)
-    assert decision.status in {"RESEARCH-SIGNAL", "WAIT"}
-    if decision.status == "RESEARCH-SIGNAL":
-        assert decision.strategy
-        assert decision.evidence_score >= 80
-        assert decision.expiry_minutes in {2, 3, 4}
+    assert decision.status == "RESEARCH-SIGNAL"
+    assert decision.strategy == "VOLUME_BREAKOUT"
+    assert decision.direction == "CALL"
+    assert decision.evidence_score >= 80
+    assert decision.expiry_minutes == 4
