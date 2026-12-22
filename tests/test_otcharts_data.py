@@ -31,7 +31,9 @@ def test_candle_parser_preserves_venue_time_and_normalizes_utc():
     candle = result["candles"][0]
     assert candle["time_venue_seconds"] == 1_800_000_000
     assert candle["time_utc_seconds"] == 1_799_992_800
-    assert result["gaps"] == {"runs": 1, "missing_bars": 2}
+    assert result["gaps"]["runs"] == 1
+    assert result["gaps"]["missing_bars"] == 2
+    assert result["gaps"]["calculated_missing_bars"] == 0
     assert result["signal_eligible"] is False
 
 
@@ -70,6 +72,7 @@ def test_usage_parser_exposes_quota_without_spending_it():
         result = _get_usage("test-key")
     assert result["requests"]["remaining"] == 188
     assert result["books"] == ["otc"]
+
 
 def test_non_finite_prices_are_rejected():
     payload = {"candles": [{
