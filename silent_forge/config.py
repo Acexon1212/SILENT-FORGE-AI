@@ -4,6 +4,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     telegram_bot_token: str = ""
     webapp_url: str = ""
+    webhook_base_url: str = ""
+    telegram_webhook_secret: str = ""
     database_url: str = "sqlite:///./silent_forge.db"
     log_level: str = "INFO"
 
