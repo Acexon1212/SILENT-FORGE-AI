@@ -20,17 +20,18 @@ Telegram Mini App for short-horizon, CALL/PUT-style market research. Manual rese
 - `GET /api/markets` — enabled instruments and provider configuration.
 - `GET /api/signal/{symbol}` — evaluates verified Binance closed one-minute candles, e.g. `/api/signal/BTCUSDT`.
 - `GET /api/otc/status` — OTCharts diagnostic configuration.
-- `GET /api/otc/symbols` — Pocket Option OTC catalogue (requires `OTCHARTS_API_KEY`).
-- `GET /api/otc/candles/{symbol}?limit=100` — diagnostic OTC candle sample (requires `OTCHARTS_API_KEY`).
+- `GET /api/otc/symbols` — Pocket Option OTC catalogue (requires the diagnostics token and `OTCHARTS_API_KEY`).
+- `GET /api/otc/candles/{symbol}?limit=100` — diagnostic OTC candle sample (requires the diagnostics token and `OTCHARTS_API_KEY`).
 
 ## OTCharts limitations and safety
 
 - OTCharts is an independent data provider, not Pocket Option's official API. Pocket Option does not publish a public developer API.
-- The OTCharts free tier is documented as 200 requests in the first month, five instruments, and no live stream. Its plans page currently says the free tier is paused and may return HTTP 402. Live streaming starts on a paid plan.
+- OTCharts documents the free tier as 200 requests in the first month, five instruments, and no live stream. Its plans page currently says the free tier is paused and may return HTTP 402. Live streaming starts on a paid plan.
 - Do not poll the candle endpoint on a timer. The adapter only makes a request when a diagnostic endpoint is called.
+- Diagnostic endpoints require a separate `OTC_DIAGNOSTICS_TOKEN` header so public callers cannot consume the provider's request quota.
 - OTC timestamps are adjusted by the documented UTC+2 offset and the original venue timestamp is retained.
 - OTC candles are diagnostic only. The adapter does not assume the last returned candle is closed, does not issue OTC signals, and does not claim broker execution-price agreement.
-- Set `OTCHARTS_API_KEY` only as a Render environment variable. Never commit it, put it in the frontend, or paste it into chat.
+- Set `OTCHARTS_API_KEY` and `OTC_DIAGNOSTICS_TOKEN` only as Render environment variables. Never commit either value, put it in the frontend, or paste it into chat.
 
 ## Important limitations
 
@@ -44,7 +45,7 @@ Telegram Mini App for short-horizon, CALL/PUT-style market research. Manual rese
 
 1. Create a Telegram bot with @BotFather.
 2. Set `TELEGRAM_BOT_TOKEN`, `WEBHOOK_BASE_URL`, `TELEGRAM_WEBHOOK_SECRET` and optionally `WEBAPP_URL`.
-3. Optionally set `OTCHARTS_API_KEY` in the server environment for OTC diagnostics.
+3. Optionally set `OTCHARTS_API_KEY` and a strong random `OTC_DIAGNOSTICS_TOKEN` in the server environment for OTC diagnostics.
 4. Install dependencies: `pip install -e .`
 5. Run: `uvicorn silent_forge.api:app --reload`
 
