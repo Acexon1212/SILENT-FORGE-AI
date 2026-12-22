@@ -97,12 +97,14 @@ def evaluate(symbol: str, candles: list[Candle]) -> SignalDecision:
                            ("EMA 9 below EMA 21", "Closed candle lost EMA 9", f"RSI {rsi:.1f}")))
 
     # Strategy 2: exhaustion reversal. Requires a reclaim/rejection, not RSI alone.
-    if rsi < 28 and last.close > last.open and last.close > previous.close:
-        candidates.append((78, "CALL", "RSI_EXHAUSTION_REVERSAL", 2,
-                           (f"RSI oversold at {rsi:.1f}", "Bullish closed-candle reversal")))
-    if rsi > 72 and last.close < last.open and last.close < previous.close:
-        candidates.append((78, "PUT", "RSI_EXHAUSTION_REVERSAL", 2,
-                           (f"RSI overbought at {rsi:.1f}", "Bearish closed-candle reversal")))
+    if rsi < 28 and last.close > last.open and last.close > previous.close and volume_ratio >= 1.1:
+        candidates.append((82, "CALL", "RSI_EXHAUSTION_REVERSAL", 2,
+                           (f"RSI oversold at {rsi:.1f}", "Bullish closed-candle reversal",
+                            f"Relative volume {volume_ratio:.2f}x")))
+    if rsi > 72 and last.close < last.open and last.close < previous.close and volume_ratio >= 1.1:
+        candidates.append((82, "PUT", "RSI_EXHAUSTION_REVERSAL", 2,
+                           (f"RSI overbought at {rsi:.1f}", "Bearish closed-candle reversal",
+                            f"Relative volume {volume_ratio:.2f}x")))
 
     # Strategy 3: range breakout with relative-volume confirmation.
     if last.close > prior_high and volume_ratio >= 1.5:
