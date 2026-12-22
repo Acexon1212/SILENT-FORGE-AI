@@ -49,6 +49,8 @@ def test_invalid_ohlc_is_rejected():
         "close": 1.05,
         "volume": 1,
     }]}
-    with patch("silent_forge.otcharts_data._request", return_value=payload):
-        with pytest.raises(OTChartsError):
-            _get_candles("EURUSD_otc", "test-key", 100)
+    with (
+        patch("silent_forge.otcharts_data._request", return_value=payload),
+        pytest.raises(OTChartsError),
+    ):
+        _get_candles("EURUSD_otc", "test-key", 100)
