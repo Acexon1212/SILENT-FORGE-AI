@@ -6,6 +6,7 @@ from urllib.error import URLError
 from aiogram import Bot
 from aiogram.types import Update
 from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
 from silent_forge.bot import dp
@@ -35,6 +36,14 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="SILENT FORGE AI", version="0.3.0", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://acexon1212.github.io"],
+    allow_credentials=False,
+    allow_methods=["GET"],
+    allow_headers=["*"],
+)
 
 
 @app.get("/health")
