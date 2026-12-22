@@ -1,0 +1,54 @@
+from unittest.mock import patch
+
+import pytest
+
+from silent_forge.otcharts_data import OTChartsError, _get_candles, _get_symbols
+
+
+def test_symbol_catalogue_uses_exact_provider_ids():
+    payload = {"count": 1, "symbols": [{"symbol": "EURUSD_otc", "name": "EUR/USD OTC", "open": True}]}
+    with patch("silent_forge.otcharts_data._request", return_value=payload):
+        result = _get_symbols("test-key")
+    assert result["symbols"][0]["symbol"] == "EURUSD_otc"
+    assert result["symbols"][0]["open"] is True
+
+
+def test_candle_parser_preserves_venue_time_and_normalizes_utc():
+    payload = {
+        "count": 1,
+        "candles": [{
+            "time": 1_800_000_000,
+            "open": 1.1,
+            "high": 1.2,
+            "low": 1.0,
+            "close": 1.15,
+            "volume": 4,
+        }],
+        "gaps": {"runs": 1, "missingBars": 2},
+    }
+    with patch("silent_forge.otcharts_data._request", return_value=payload):
+        result = _get_candles("EURUSD_otc", "test-key", 100)
+    candle = result["candles"][0]
+    assert candle["time_venue_seconds"] == 1_800_000_000
+    assert candle["time_utc_seconds"] == 1_799_992_800
+    assert result["gaps"] == {"runs": 1, "missing_bars": 2}
+    assert result["signal_eligible"] is False
+
+
+def test_non_otc_symbol_is_rejected():
+    with pytest.raises(ValueError):
+        _get_candles("EURUSD", "test-key", 100)
+
+
+def test_invalid_ohlc_is_rejected():
+    payload = {"candles": [{
+        "time": 1_800_000_000,
+        "open": 1.1,
+        "high": 1.0,
+        "low": 0.9,
+        "close": 1.05,
+        "volume": 1,
+    }]}
+    with patch("silent_forge.otcharts_data._request", return_value=payload):
+        with pytest.raises(OTChartsError):
+            _get_candles("EURUSD_otc", "test-key", 100)
