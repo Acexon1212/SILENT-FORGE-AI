@@ -30,7 +30,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=["https://acexon1212.github.io"],
     allow_credentials=False,
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
@@ -53,17 +53,26 @@ async def root():
     return FileResponse(WEBAPP_FILE, media_type="text/html")
 
 
-@app.get("/api/auth/me")
-async def auth_me(
-    x_telegram_init_data: str | None = Header(default=None),
-) -> dict:
+async def _authenticate_telegram_init_data(init_data: str) -> dict:
     if not settings.telegram_bot_token:
         raise HTTPException(status_code=503, detail="Telegram authentication is not configured.")
     try:
-        identity = validate_init_data(x_telegram_init_data or "", settings.telegram_bot_token)
+        identity = validate_init_data(init_data, settings.telegram_bot_token)
     except TelegramAuthError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
     return {"authenticated": True, **identity}
+
+
+@app.get("/api/auth/me")
+async def auth_me(x_telegram_init_data: str | None = Header(default=None)) -> dict:
+    return await _authenticate_telegram_init_data(x_telegram_init_data or "")
+
+
+@app.post("/api/auth/me")
+async def auth_me_post(request: Request) -> dict:
+    # text/plain POST avoids browser CORS preflight; signed initData stays in the body.
+    init_data = (await request.body()).decode("utf-8")
+    return await _authenticate_telegram_init_data(init_data)
 
 
 @app.get("/api/markets")
@@ -141,15 +150,11 @@ async def otc_candles(
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
-@app.get("/api/signal/{symbol}")
-async def get_signal(
-    symbol: str,
-    x_telegram_init_data: str | None = Header(default=None),
-) -> dict:
+async def _build_signal(symbol: str, init_data: str) -> dict:
     if not settings.telegram_bot_token:
         raise HTTPException(status_code=503, detail="Telegram authentication is not configured.")
     try:
-        validate_init_data(x_telegram_init_data or "", settings.telegram_bot_token)
+        validate_init_data(init_data, settings.telegram_bot_token)
     except TelegramAuthError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
     normalized = symbol.upper().replace("/", "")
@@ -182,6 +187,18 @@ async def get_signal(
         "order_flow": order_flow,
         "warning": decision.warning,
     }
+
+
+@app.get("/api/signal/{symbol}")
+async def get_signal(symbol: str, x_telegram_init_data: str | None = Header(default=None)) -> dict:
+    return await _build_signal(symbol, x_telegram_init_data or "")
+
+
+@app.post("/api/signal/{symbol}")
+async def get_signal_post(symbol: str, request: Request) -> dict:
+    # text/plain POST avoids browser preflight; Telegram initData is not exposed in the URL.
+    init_data = (await request.body()).decode("utf-8")
+    return await _build_signal(symbol, init_data)
 
 
 @app.post("/telegram/webhook")
