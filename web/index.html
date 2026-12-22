@@ -107,8 +107,11 @@ async function verifyTelegramSession(){
  if(!telegramInitData){panel.innerHTML='<b>[ ACCESS ]</b> OPEN THIS MINI APP THROUGH TELEGRAM TO VERIFY YOUR SESSION.';return}
  panel.innerHTML='<b>[ ACCESS ]</b> VERIFYING SIGNED TELEGRAM SESSION...';
  try{
-  const response=await fetch(API_BASE+'/api/auth/me',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:telegramInitData});
-  const data=await response.json();
+  let response;
+  try{response=await fetch(API_BASE+'/api/auth/me',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:telegramInitData,cache:'no-store'});}
+  catch(networkError){throw new Error('AUTH NETWORK FAILURE :: '+String(networkError.message||'Unable to reach API'));}
+  let data;
+  try{data=await response.json();}catch(parseError){throw new Error('AUTH RESPONSE INVALID :: HTTP '+response.status);}
   if(!response.ok)throw new Error(data.detail||'Authentication failed');
   telegramAuthenticated=true;
   panel.innerHTML='<b>[ ACCESS ]</b> TELEGRAM IDENTITY VERIFIED · SIGNAL RESEARCH ENABLED.';
@@ -146,8 +149,12 @@ async function requestSignal(symbol){
  try{
   await telegramAuthPromise;if(!telegramAuthenticated)throw new Error(document.getElementById('auth-status').innerText.replace('[ ACCESS LOCKED ]','').replace('[ ACCESS ]','').trim()||'Telegram session verification failed.');
   document.getElementById('request-status').textContent='Requesting closed-candle analysis and order-flow evidence…';
-  const r=await fetch(API_BASE+'/api/signal/'+encodeURIComponent(symbol),{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:telegramInitData});
-  const data=await r.json();if(!r.ok)throw new Error(data.detail||'Feed unavailable');
+  let r;
+  try{r=await fetch(API_BASE+'/api/signal/'+encodeURIComponent(symbol),{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:telegramInitData,cache:'no-store'});}
+  catch(networkError){throw new Error('SIGNAL NETWORK FAILURE :: '+String(networkError.message||'Unable to reach API'));}
+  let data;
+  try{data=await r.json();}catch(parseError){throw new Error('SIGNAL RESPONSE INVALID :: HTTP '+r.status);}
+  if(!r.ok)throw new Error('SIGNAL HTTP '+r.status+' :: '+(data.detail||'Feed unavailable'));
   renderSignal(data);
  }catch(e){
   panel.innerHTML='<div class="card status-wait"><h2>// REQUEST_BLOCKED</h2><p>'+String(e.message||'Unknown error').replace(/[<>&"]/g,'')+'</p><p class="muted">The coin tap was received. No signal or trade was executed.</p><button class="action" type="button" onclick="go(\'markets\')">[ BACK TO COINS ]</button></div>';
