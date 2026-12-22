@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse
 from silent_forge.bot import dp
 from silent_forge.config import settings
 from silent_forge.market_data import SUPPORTED, fetch_closed_1m_candles
+from silent_forge.order_flow import fetch_closed_candle_delta
 from silent_forge.otcharts_data import OTChartsError
 from silent_forge.otcharts_data import fetch_candles as fetch_otc_candles
 from silent_forge.otcharts_data import fetch_symbols as fetch_otc_symbols
@@ -163,6 +164,9 @@ async def get_signal(
     if not candles or (time() * 1000 - candles[-1].timestamp_ms) > 180_000:
         raise HTTPException(status_code=503, detail="Latest closed candle is stale; no signal issued.")
     decision = evaluate(normalized, candles)
+    # Optional exchange-specific taker-flow context. It is reported separately
+    # and does not upgrade, downgrade, or fabricate the technical signal.
+    order_flow = await fetch_closed_candle_delta(normalized, candles[-1].timestamp_ms)
     return {
         "status": decision.status,
         "symbol": decision.symbol,
@@ -175,6 +179,7 @@ async def get_signal(
         "reasons": list(decision.reasons),
         "provider": "Binance public spot",
         "timeframe": "1m closed candles",
+        "order_flow": order_flow,
         "warning": decision.warning,
     }
 
