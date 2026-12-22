@@ -15,7 +15,6 @@ WEBAPP_FILE = Path(__file__).resolve().parent.parent / "web" / "index.html"
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     bot = None
-    app_url = (settings.webapp_url or settings.webhook_base_url).rstrip("/")
     if settings.telegram_bot_token and settings.webhook_base_url:
         bot = Bot(token=settings.telegram_bot_token)
         await bot.set_webhook(
