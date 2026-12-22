@@ -6,6 +6,7 @@ Telegram Mini App for short-horizon, CALL/PUT-style market research. Manual rese
 
 - Retro terminal Mini App with Home, Market Selection, Processing, Signal Result, Settings and Performance screens.
 - Three transparent strategy modules: trend pullback, RSI exhaustion reversal, and relative-volume breakout.
+- Best-effort Binance aggregate-trade taker delta for the exact closed signal candle, shown as supplemental buy/sell quote-volume context; capped responses are marked incomplete.
 - Read-only Binance public spot adapter for BTCUSDT, ETHUSDT, BNBUSDT, TONUSDT, TRXUSDT and LINKUSDT.
 - One-minute closed candles only; the forming candle is excluded.
 - Minimum history, candle integrity, stale-feed and abnormal-volatility checks.
@@ -37,6 +38,8 @@ Telegram Mini App for short-horizon, CALL/PUT-style market research. Manual rese
 ## Important limitations
 
 - The evidence score is a rule-based evidence score, **not** a calibrated probability of winning.
+- Binance taker delta is an exchange-specific aggressor-side proxy, **not** LP delta, a consolidated institutional feed, or order-book depth. It is displayed separately and does not independently create or validate a CALL/PUT signal.
+- Refinitiv, LMAX and TT FIX are not connected. No institutional-feed or 2,300-signals-per-day claim is made.
 - No profitability claim has been established. Strategy modules require backtesting, out-of-sample validation and a substantial demo sample before being treated as useful.
 - Binance spot prices are not Pocket Option contract prices. FX LIVE and FX OTC signals remain disabled until their feed and candle semantics are independently verified.
 - No Martingale, loss-chasing, automatic execution or broker credential collection.
