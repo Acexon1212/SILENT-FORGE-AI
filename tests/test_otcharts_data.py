@@ -54,3 +54,19 @@ def test_invalid_ohlc_is_rejected():
         pytest.raises(OTChartsError),
     ):
         _get_candles("EURUSD_otc", "test-key", 100)
+
+
+def test_usage_parser_exposes_quota_without_spending_it():
+    from silent_forge.otcharts_data import _get_usage
+
+    payload = {
+        "plan": "api_free",
+        "planName": "Free",
+        "books": ["otc"],
+        "requests": {"used": 12, "quota": 200, "remaining": 188, "resets": 1_800_000_000},
+        "streams": {"open": 0, "limit": 0, "instrumentsPerStream": 0},
+    }
+    with patch("silent_forge.otcharts_data._request", return_value=payload):
+        result = _get_usage("test-key")
+    assert result["requests"]["remaining"] == 188
+    assert result["books"] == ["otc"]
