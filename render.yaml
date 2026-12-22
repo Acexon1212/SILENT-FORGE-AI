@@ -11,5 +11,9 @@ services:
         value: 3.11.9
       - key: TELEGRAM_BOT_TOKEN
         sync: false
+      - key: WEBHOOK_BASE_URL
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        generateValue: true
       - key: DATABASE_URL
         value: sqlite:///./silent_forge.db
