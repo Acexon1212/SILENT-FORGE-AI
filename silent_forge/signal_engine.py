@@ -1,3 +1,4 @@
+# ruff: noqa: I001
 """Transparent, deterministic short-horizon strategy evaluation.
 
 Scores are evidence scores, not probabilities or claims of profitability.
