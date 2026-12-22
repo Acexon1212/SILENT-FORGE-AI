@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from urllib.error import URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -73,7 +74,7 @@ async def fetch_closed_candle_delta(symbol: str, candle_start_ms: int) -> dict:
             _download, symbol, candle_start_ms, candle_start_ms + 59_999
         )
         return _summarize(rows)
-    except Exception as exc:
+    except (URLError, TimeoutError, OSError, ValueError) as exc:
         # Keep the core candle signal available when the optional flow source fails.
         return {
             "status": "UNAVAILABLE",
