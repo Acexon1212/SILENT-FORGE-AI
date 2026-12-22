@@ -1,3 +1,4 @@
+import hmac
 from contextlib import asynccontextmanager
 from pathlib import Path
 from time import time
@@ -47,6 +48,12 @@ app.add_middleware(
 )
 
 
+def require_otc_diagnostics_access(provided_token: str | None) -> None:
+    expected = settings.otc_diagnostics_token
+    if not expected or not provided_token or not hmac.compare_digest(provided_token, expected):
+        raise HTTPException(status_code=403, detail="OTC diagnostics access is not authorized.")
+
+
 @app.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok", "service": "silent-forge-ai", "mode": "manual-signals-only"}
@@ -80,6 +87,7 @@ async def otc_status() -> dict:
         "provider": "OTCharts",
         "venue": "Pocket Option OTC",
         "configured": bool(settings.otcharts_api_key),
+        "diagnostics_access_configured": bool(settings.otc_diagnostics_token),
         "signal_enabled": False,
         "live_stream_enabled": False,
         "note": (
@@ -91,7 +99,10 @@ async def otc_status() -> dict:
 
 
 @app.get("/api/otc/symbols")
-async def otc_symbols() -> dict:
+async def otc_symbols(
+    x_diagnostics_token: str | None = Header(default=None),
+) -> dict:
+    require_otc_diagnostics_access(x_diagnostics_token)
     if not settings.otcharts_api_key:
         raise HTTPException(status_code=503, detail="OTCharts API key is not configured.")
     try:
@@ -101,7 +112,12 @@ async def otc_symbols() -> dict:
 
 
 @app.get("/api/otc/candles/{symbol}")
-async def otc_candles(symbol: str, limit: int = 100) -> dict:
+async def otc_candles(
+    symbol: str,
+    limit: int = 100,
+    x_diagnostics_token: str | None = Header(default=None),
+) -> dict:
+    require_otc_diagnostics_access(x_diagnostics_token)
     if not settings.otcharts_api_key:
         raise HTTPException(status_code=503, detail="OTCharts API key is not configured.")
     try:
