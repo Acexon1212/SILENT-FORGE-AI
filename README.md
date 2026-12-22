@@ -20,14 +20,15 @@ Telegram Mini App for short-horizon, CALL/PUT-style market research. Manual rese
 - `GET /api/markets` — enabled instruments and provider configuration.
 - `GET /api/signal/{symbol}` — evaluates verified Binance closed one-minute candles, e.g. `/api/signal/BTCUSDT`.
 - `GET /api/otc/status` — OTCharts diagnostic configuration.
+- `GET /api/otc/usage` — provider quota and plan status (requires the diagnostics token and `OTCHARTS_API_KEY`; provider documents this endpoint as quota-free).
 - `GET /api/otc/symbols` — Pocket Option OTC catalogue (requires the diagnostics token and `OTCHARTS_API_KEY`).
 - `GET /api/otc/candles/{symbol}?limit=100` — diagnostic OTC candle sample (requires the diagnostics token and `OTCHARTS_API_KEY`).
 
 ## OTCharts limitations and safety
 
 - OTCharts is an independent data provider, not Pocket Option's official API. Pocket Option does not publish a public developer API.
-- OTCharts documents the free tier as 200 requests in the first month, five instruments, and no live stream. Its plans page currently says the free tier is paused and may return HTTP 402. Live streaming starts on a paid plan.
-- Do not poll the candle endpoint on a timer. The adapter only makes a request when a diagnostic endpoint is called.
+- OTCharts currently documents a free starter key with one selected book, five instruments and 200 requests in the first month; live streaming is not included. Confirm current availability in the account page before relying on it. Live streaming starts on a paid plan.
+- Do not poll the candle endpoint on a timer. The adapter only makes a request when a diagnostic endpoint is called. Check `/api/otc/usage` first; the provider documents `/v1/usage` as quota-free.
 - Diagnostic endpoints require a separate `OTC_DIAGNOSTICS_TOKEN` header so public callers cannot consume the provider's request quota.
 - OTC timestamps are adjusted by the documented UTC+2 offset and the original venue timestamp is retained.
 - OTC candles are diagnostic only. The adapter does not assume the last returned candle is closed, does not issue OTC signals, and does not claim broker execution-price agreement.
