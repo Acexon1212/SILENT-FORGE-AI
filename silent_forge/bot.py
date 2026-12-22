@@ -11,23 +11,27 @@ log = logging.getLogger(__name__)
 dp = Dispatcher()
 
 
+def app_url() -> str:
+    return (settings.webapp_url or settings.webhook_base_url).rstrip("/")
+
+
 @dp.message(CommandStart())
 async def start(message: Message) -> None:
     await message.answer(
         "🟢 SILENT FORGE AI\n"
-        "TF://SIGNAL_ENGINE v0.1\n"
+        "TF://SIGNAL_ENGINE v0.2\n"
         "STATUS: ONLINE\n\n"
-        "Research-first signal terminal. Manual trading only.\n"
-        "Live signals are unavailable until verified market feeds and strategies pass validation.",
-        reply_markup=home_keyboard(),
+        "Open the in-Telegram terminal below. Manual signals only; "
+        "live signals remain disabled until market feeds and validation pass.",
+        reply_markup=home_keyboard(app_url()),
     )
 
 
 @dp.callback_query(F.data == "home")
 async def home(callback: CallbackQuery) -> None:
     await callback.message.edit_text(
-        "🟢 SILENT FORGE AI\nTF://SIGNAL_ENGINE v0.1\nSTATUS: ONLINE",
-        reply_markup=home_keyboard(),
+        "🟢 SILENT FORGE AI\nTF://SIGNAL_ENGINE v0.2\nSTATUS: ONLINE",
+        reply_markup=home_keyboard(app_url()),
     )
     await callback.answer()
 
@@ -62,7 +66,7 @@ async def settings_page(callback: CallbackQuery) -> None:
         "Noise rejection: 75%\n"
         "Volatility guard: ON\n"
         "Martingale: DISABLED\n"
-        "Settings controls will be enabled with the Mini App.",
+        "Use the Mini App for the terminal interface. These values are provisional, not optimized.",
         reply_markup=back_keyboard(),
     )
     await callback.answer()
