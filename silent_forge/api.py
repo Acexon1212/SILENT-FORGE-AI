@@ -34,7 +34,7 @@ async def lifespan(_: FastAPI):
         yield
     finally:
         if bot:
-            await bot.delete_webhook()
+            # Keep the webhook registered across Render restarts and free-tier sleep cycles.
             await bot.session.close()
 
 
