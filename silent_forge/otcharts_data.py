@@ -6,6 +6,7 @@ must be verified against the live broker chart before the strategy engine can us
 from __future__ import annotations
 
 import asyncio
+import itertools
 import json
 import math
 from urllib.error import HTTPError, URLError
@@ -155,7 +156,7 @@ def _get_candles(symbol: str, api_key: str, limit: int) -> dict:
         candles.append(candle)
     calculated_missing_bars = sum(
         max(0, (current["time_venue_seconds"] - previous["time_venue_seconds"]) // 60 - 1)
-        for previous, current in zip(candles, candles[1:])
+        for previous, current in itertools.pairwise(candles)
     )
     gaps = payload.get("gaps") if isinstance(payload.get("gaps"), dict) else {}
     return {
