@@ -158,7 +158,16 @@ async def otc_candles(
 
 
 @app.get("/api/signal/{symbol}")
-async def get_signal(symbol: str) -> dict:
+async def get_signal(
+    symbol: str,
+    x_telegram_init_data: str | None = Header(default=None),
+) -> dict:
+    if not settings.telegram_bot_token:
+        raise HTTPException(status_code=503, detail="Telegram authentication is not configured.")
+    try:
+        validate_init_data(x_telegram_init_data or "", settings.telegram_bot_token)
+    except TelegramAuthError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
     normalized = symbol.upper().replace("/", "")
     if normalized not in SUPPORTED:
         raise HTTPException(status_code=404, detail="No verified signal feed is enabled for this instrument.")
