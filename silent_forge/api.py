@@ -12,6 +12,8 @@ from fastapi.responses import FileResponse
 from silent_forge.bot import dp
 from silent_forge.config import settings
 from silent_forge.market_data import SUPPORTED, fetch_closed_1m_candles
+from silent_forge.otcharts_data import OTChartsError, fetch_candles as fetch_otc_candles
+from silent_forge.otcharts_data import fetch_symbols as fetch_otc_symbols
 from silent_forge.signal_engine import evaluate
 
 WEBAPP_FILE = Path(__file__).resolve().parent.parent / "web" / "index.html"
@@ -31,11 +33,10 @@ async def lifespan(_: FastAPI):
         yield
     finally:
         if bot:
-            # Keep the webhook registered across Render restarts and free-tier sleep cycles.
             await bot.session.close()
 
 
-app = FastAPI(title="SILENT FORGE AI", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="SILENT FORGE AI", version="0.4.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -65,15 +66,57 @@ async def markets() -> dict:
         "mode": "read-only",
         "available": sorted(SUPPORTED),
         "unavailable": ["FX LIVE", "FX OTC", "Brent Oil", "WTI Crude", "Silver"],
-        "note": "FX and OTC remain disabled until a matching, verifiable instrument feed is connected.",
+        "otc_diagnostics": "configured" if settings.otcharts_api_key else "not_configured",
+        "note": (
+            "OTCharts Pocket Option OTC diagnostics are separate and do not issue signals. "
+            "FX and OTC remain disabled until a matching, verifiable instrument feed is connected."
+        ),
     }
+
+
+@app.get("/api/otc/status")
+async def otc_status() -> dict:
+    return {
+        "provider": "OTCharts",
+        "venue": "Pocket Option OTC",
+        "configured": bool(settings.otcharts_api_key),
+        "signal_enabled": False,
+        "live_stream_enabled": False,
+        "note": (
+            "Read-only diagnostics only. Live streaming is not included in the free API tier."
+            if settings.otcharts_api_key
+            else "Add OTCHARTS_API_KEY as a Render environment variable to test the provider."
+        ),
+    }
+
+
+@app.get("/api/otc/symbols")
+async def otc_symbols() -> dict:
+    if not settings.otcharts_api_key:
+        raise HTTPException(status_code=503, detail="OTCharts API key is not configured.")
+    try:
+        return await fetch_otc_symbols(settings.otcharts_api_key)
+    except OTChartsError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.get("/api/otc/candles/{symbol}")
+async def otc_candles(symbol: str, limit: int = 100) -> dict:
+    if not settings.otcharts_api_key:
+        raise HTTPException(status_code=503, detail="OTCharts API key is not configured.")
+    try:
+        return await fetch_otc_candles(symbol, settings.otcharts_api_key, limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except OTChartsError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @app.get("/api/signal/{symbol}")
 async def get_signal(symbol: str) -> dict:
     normalized = symbol.upper().replace("/", "")
     if normalized not in SUPPORTED:
-        raise HTTPException(status_code=404, detail="No verified feed is enabled for this instrument.")
+        raise HTTPException(status_code=404, detail="No verified signal feed is enabled for this instrument.")
     try:
         candles = await fetch_closed_1m_candles(normalized)
     except (URLError, TimeoutError, OSError) as exc:
