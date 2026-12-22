@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
+from time import time
 from urllib.error import URLError
 
 from aiogram import Bot
@@ -70,6 +71,8 @@ async def get_signal(symbol: str) -> dict:
         raise HTTPException(status_code=503, detail="Market feed temporarily unavailable.") from exc
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    if not candles or (time() * 1000 - candles[-1].timestamp_ms) > 180_000:
+        raise HTTPException(status_code=503, detail="Latest closed candle is stale; no signal issued.")
     decision = evaluate(normalized, candles)
     return {
         "status": decision.status,
