@@ -1,5 +1,4 @@
 import hmac
-from contextlib import asynccontextmanager
 from pathlib import Path
 from time import time
 from urllib.error import URLError
@@ -22,25 +21,9 @@ from silent_forge.telegram_auth import TelegramAuthError, validate_init_data
 
 WEBAPP_FILE = Path(__file__).resolve().parent.parent / "web" / "index.html"
 
-
-@asynccontextmanager
-async def lifespan(_: FastAPI):
-    bot = None
-    if settings.telegram_bot_token and settings.webhook_base_url:
-        bot = Bot(token=settings.telegram_bot_token)
-        await bot.set_webhook(
-            url=f"{settings.webhook_base_url.rstrip('/')}/telegram/webhook",
-            secret_token=settings.telegram_webhook_secret or None,
-            allowed_updates=dp.resolve_used_update_types(),
-        )
-    try:
-        yield
-    finally:
-        if bot:
-            await bot.session.close()
-
-
-app = FastAPI(title="SILENT FORGE AI", version="0.4.0", lifespan=lifespan)
+# Do not call Telegram setWebhook during ASGI startup. Vercel may start many
+# short-lived instances, and repeated registration triggers Telegram flood control.
+app = FastAPI(title="SILENT FORGE AI", version="0.4.1")
 
 app.add_middleware(
     CORSMiddleware,
@@ -109,7 +92,7 @@ async def otc_status() -> dict:
         "note": (
             "Read-only diagnostics only. Live streaming is not included in the free API tier."
             if settings.otcharts_api_key
-            else "Add OTCHARTS_API_KEY as a Render environment variable to test the provider."
+            else "Add OTCHARTS_API_KEY as a private environment variable to test the provider."
         ),
     }
 
