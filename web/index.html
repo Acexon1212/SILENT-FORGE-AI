@@ -2,26 +2,51 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071008">
 <title>SILENT FORGE AI</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{color-scheme:dark;--bg:#071008;--panel:#0c1b0e;--line:#23472a;--green:#39ff14;--muted:#8da991}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#102414,var(--bg) 65%);color:#d5ead7;font:15px ui-monospace,SFMono-Regular,Consolas,monospace;min-height:100vh}
-header{padding:24px 20px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#071008ed}
-.brand{color:var(--green);font-size:22px;font-weight:800;letter-spacing:2px}.status{color:var(--muted);margin-top:8px}
-main{max-width:720px;margin:24px auto;padding:0 16px}.card{border:1px solid var(--line);background:#0b190de8;border-radius:10px;padding:20px;margin:14px 0}
-h2{font-size:14px;color:var(--green);letter-spacing:2px}p{color:var(--muted);line-height:1.7}
-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-button{background:#0b190d;border:1px solid #34733e;color:var(--green);padding:16px 10px;font:inherit;border-radius:6px}
-button:active{background:#17351c}.notice{border-left:3px solid var(--green);padding-left:12px}
-small{color:#76927b}
+:root{color-scheme:dark;--bg:#071008;--panel:#0c1b0e;--line:#23472a;--green:#39ff14;--muted:#8da991;--text:#d5ead7}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#102414,var(--bg) 65%);color:var(--text);font:14px ui-monospace,SFMono-Regular,Consolas,monospace;min-height:100vh;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+header{padding:20px 16px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#071008ed;z-index:2}.brand{color:var(--green);font-size:21px;font-weight:800;letter-spacing:2px}.status{color:var(--muted);margin-top:7px;font-size:11px}
+main{max-width:720px;margin:16px auto;padding:0 14px}.card{border:1px solid var(--line);background:#0b190de8;border-radius:10px;padding:17px;margin:12px 0}
+h2{font-size:12px;color:var(--green);letter-spacing:2px;margin:0 0 12px}p{color:var(--muted);line-height:1.65}.notice{border-left:3px solid var(--green);padding-left:11px}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:9px}button{background:#0b190d;border:1px solid #34733e;color:var(--green);padding:14px 8px;font:inherit;border-radius:6px;min-height:48px}button:active{background:#17351c}button.primary{grid-column:1/-1;background:#102b14;border-color:var(--green);font-weight:bold}
+button:disabled{opacity:.5}.hidden{display:none}.pair-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pair{padding:12px;text-align:left}.pair small{display:block;color:var(--muted);margin-top:5px}
+.row{display:flex;justify-content:space-between;gap:12px;color:var(--muted);padding:8px 0;border-bottom:1px solid #19351e}.row strong{color:var(--text)}small{color:#76927b}.tag{color:var(--green)}
 </style>
 </head>
 <body>
-<header><div class="brand">SILENT FORGE AI</div><div class="status">TF://SIGNAL_ENGINE v0.1 · STATUS: FOUNDATION</div></header>
+<header><div class="brand">SILENT FORGE AI</div><div class="status">TF://SIGNAL_ENGINE v0.2 · <span class="tag">TELEGRAM MINI APP</span></div></header>
 <main>
-<section class="card"><h2> &gt;&gt; SYSTEM STATUS</h2><p class="notice">Research terminal initialized. No live signal feed is connected yet. The system will show WAIT-DATA rather than invent a signal.</p></section>
-<section class="card"><h2> &gt;&gt; TRADING</h2><nav><button>LIVE SIGNALS · WAIT</button><button>MARKET SELECT</button><button>SETTINGS</button><button>PERFORMANCE</button></nav></section>
-<section class="card"><h2> &gt;&gt; RESEARCH POLICY</h2><p>Manual signals only · No automatic execution · No Martingale · Evidence-led validation.</p><small>Connect through the Telegram bot after configuring its token securely.</small></section>
+<section class="card"><h2>&gt;&gt; SYSTEM STATUS</h2><p class="notice" id="status">Terminal connected. Market data and signal validation are not enabled yet. The system will show WAIT-DATA rather than invent a trade.</p></section>
+<section class="card" id="home"><h2>&gt;&gt; TRADING TERMINAL</h2><nav>
+<button class="primary" onclick="show('markets')">📡 OPEN MARKET SCANNER</button>
+<button onclick="show('settings')">⚙ SETTINGS</button><button onclick="show('performance')">▦ PERFORMANCE</button>
+</nav></section>
+<section class="card hidden" id="markets"><h2>&gt;&gt; SELECT MARKET CLASS</h2><nav>
+<button onclick="selectMarket('FX LIVE')">FX LIVE</button><button onclick="selectMarket('FX OTC')">FX OTC</button><button onclick="selectMarket('ASSETS')">ASSETS</button><button onclick="show('home')">‹ BACK</button>
+</nav><div id="pairs" class="hidden"><p id="market-title"></p><div class="pair-list">
+<button class="pair" onclick="waitData('EUR/USD')">EUR/USD<small>Forex · LIVE FEED PENDING</small></button>
+<button class="pair" onclick="waitData('GBP/USD')">GBP/USD<small>Forex · LIVE FEED PENDING</small></button>
+<button class="pair" onclick="waitData('USD/JPY')">USD/JPY<small>Forex · LIVE FEED PENDING</small></button>
+<button class="pair" onclick="waitData('XAU/USD')">XAU/USD<small>Metal · LIVE FEED PENDING</small></button>
+<button class="pair" onclick="waitData('BTC/USDT')">BTC/USDT<small>Crypto · LIVE FEED PENDING</small></button>
+<button class="pair" onclick="waitData('ETH/USDT')">ETH/USDT<small>Crypto · LIVE FEED PENDING</small></button>
+</div></div><p id="market-result" class="hidden"></p></section>
+<section class="card hidden" id="settings"><h2>&gt;&gt; SYSTEM SETTINGS</h2>
+<div class="row"><span>Signal confidence threshold</span><strong>80%*</strong></div><div class="row"><span>Noise rejection</span><strong>75%*</strong></div><div class="row"><span>Volatility guard</span><strong>ON</strong></div><div class="row"><span>Martingale</span><strong>DISABLED</strong></div><p>*Provisional defaults, not optimized or validated.</p><button onclick="show('home')">‹ BACK</button></section>
+<section class="card hidden" id="performance"><h2>&gt;&gt; PERFORMANCE</h2><p>No evaluated signals yet. Performance statistics will appear only after real signals and outcomes have been recorded.</p><button onclick="show('home')">‹ BACK</button></section>
+<section class="card"><h2>&gt;&gt; EXECUTION POLICY</h2><p>Manual signals only · No automatic broker execution · No Martingale · No guaranteed returns.</p><small id="telegram-user">Telegram Web App interface</small></section>
 </main>
-</body></html>
+<script>
+const tg=window.Telegram?.WebApp;
+if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#071008');tg.setBackgroundColor('#071008')}catch(e){}}
+function show(id){document.querySelectorAll('main section[id]').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');}
+function selectMarket(name){document.getElementById('pairs').classList.remove('hidden');document.getElementById('market-title').textContent='// '+name+' — SELECT INSTRUMENT';document.getElementById('market-result').classList.add('hidden');}
+function waitData(pair){const result=document.getElementById('market-result');result.textContent='WAIT-DATA :: '+pair+' — no verified feed is connected yet. No signal generated.';result.classList.remove('hidden');}
+if(tg?.initDataUnsafe?.user?.first_name){document.getElementById('telegram-user').textContent='SESSION: '+tg.initDataUnsafe.user.first_name;}
+</script>
+</body>
+</html>
