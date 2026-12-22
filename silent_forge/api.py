@@ -16,6 +16,7 @@ from silent_forge.market_data import SUPPORTED, fetch_closed_1m_candles
 from silent_forge.otcharts_data import OTChartsError
 from silent_forge.otcharts_data import fetch_candles as fetch_otc_candles
 from silent_forge.otcharts_data import fetch_symbols as fetch_otc_symbols
+from silent_forge.otcharts_data import fetch_usage as fetch_otc_usage
 from silent_forge.signal_engine import evaluate
 
 WEBAPP_FILE = Path(__file__).resolve().parent.parent / "web" / "index.html"
@@ -97,6 +98,19 @@ async def otc_status() -> dict:
             else "Add OTCHARTS_API_KEY as a Render environment variable to test the provider."
         ),
     }
+
+
+@app.get("/api/otc/usage")
+async def otc_usage(
+    x_diagnostics_token: str | None = Header(default=None),
+) -> dict:
+    require_otc_diagnostics_access(x_diagnostics_token)
+    if not settings.otcharts_api_key:
+        raise HTTPException(status_code=503, detail="OTCharts API key is not configured.")
+    try:
+        return await fetch_otc_usage(settings.otcharts_api_key)
+    except OTChartsError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @app.get("/api/otc/symbols")
