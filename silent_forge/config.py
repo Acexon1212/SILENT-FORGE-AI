@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./silent_forge.db"
     otcharts_api_key: str = ""
     otc_diagnostics_token: str = ""
+    pocket_option: str = ""
     log_level: str = "INFO"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
