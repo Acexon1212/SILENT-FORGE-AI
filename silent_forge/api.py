@@ -13,7 +13,8 @@ from fastapi.responses import FileResponse
 from silent_forge.bot import dp
 from silent_forge.config import settings
 from silent_forge.market_data import SUPPORTED, fetch_closed_1m_candles
-from silent_forge.otcharts_data import OTChartsError, fetch_candles as fetch_otc_candles
+from silent_forge.otcharts_data import OTChartsError
+from silent_forge.otcharts_data import fetch_candles as fetch_otc_candles
 from silent_forge.otcharts_data import fetch_symbols as fetch_otc_symbols
 from silent_forge.signal_engine import evaluate
 
