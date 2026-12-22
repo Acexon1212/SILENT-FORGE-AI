@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -128,15 +129,34 @@ def _get_candles(symbol: str, api_key: str, limit: int) -> dict:
             }
         except (KeyError, TypeError, ValueError) as exc:
             raise OTChartsError("OTCharts returned a malformed candle.") from exc
+        prices = (
+            candle["open"],
+            candle["high"],
+            candle["low"],
+            candle["close"],
+            candle["volume"],
+        )
         if (
-            candle["open"] <= 0
+            candle["time_venue_seconds"] <= 0
+            or not all(math.isfinite(value) for value in prices)
+            or candle["open"] <= 0
+            or candle["high"] <= 0
+            or candle["low"] <= 0
             or candle["close"] <= 0
             or candle["high"] < max(candle["open"], candle["close"])
             or candle["low"] > min(candle["open"], candle["close"])
             or candle["volume"] < 0
         ):
             raise OTChartsError("OTCharts returned an invalid OHLCV candle.")
+        if candles and candle["time_venue_seconds"] <= candles[-1]["time_venue_seconds"]:
+            raise OTChartsError(
+                "OTCharts candles are not strictly chronological or contain duplicate timestamps."
+            )
         candles.append(candle)
+    calculated_missing_bars = sum(
+        max(0, (current["time_venue_seconds"] - previous["time_venue_seconds"]) // 60 - 1)
+        for previous, current in zip(candles, candles[1:])
+    )
     gaps = payload.get("gaps") if isinstance(payload.get("gaps"), dict) else {}
     return {
         "provider": "OTCharts",
@@ -148,6 +168,7 @@ def _get_candles(symbol: str, api_key: str, limit: int) -> dict:
         "gaps": {
             "runs": gaps.get("runs"),
             "missing_bars": gaps.get("missingBars"),
+            "calculated_missing_bars": calculated_missing_bars,
         },
         "candles": candles,
         "signal_eligible": False,
