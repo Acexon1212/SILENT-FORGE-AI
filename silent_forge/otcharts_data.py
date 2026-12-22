@@ -76,6 +76,29 @@ async def fetch_symbols(api_key: str) -> dict:
     return await asyncio.to_thread(_get_symbols, api_key)
 
 
+def _get_usage(api_key: str) -> dict:
+    payload = _request("/v1/usage", {}, api_key)
+    requests = payload.get("requests")
+    if not isinstance(requests, dict):
+        raise OTChartsError("OTCharts usage response is missing request quota details.")
+    return {
+        "plan": payload.get("planName") or payload.get("plan"),
+        "books": payload.get("books", []),
+        "requests": {
+            "used": requests.get("used"),
+            "quota": requests.get("quota"),
+            "remaining": requests.get("remaining"),
+            "resets": requests.get("resets"),
+        },
+        "streams": payload.get("streams"),
+        "note": "The provider documents this usage endpoint as free and outside the request quota.",
+    }
+
+
+async def fetch_usage(api_key: str) -> dict:
+    return await asyncio.to_thread(_get_usage, api_key)
+
+
 def _get_candles(symbol: str, api_key: str, limit: int) -> dict:
     if not symbol.endswith("_otc"):
         raise ValueError("Pocket Option OTC symbols must end in _otc.")
