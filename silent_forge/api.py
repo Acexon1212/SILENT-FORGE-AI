@@ -1,16 +1,21 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from aiogram import Bot
-from aiogram.types import Update
+from aiogram.types import MenuButtonWebApp, Update, WebAppInfo
 from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.responses import FileResponse
 
 from silent_forge.bot import dp
 from silent_forge.config import settings
+
+WEBAPP_FILE = Path(__file__).resolve().parent.parent / "web" / "index.html"
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     bot = None
+    app_url = (settings.webapp_url or settings.webhook_base_url).rstrip("/")
     if settings.telegram_bot_token and settings.webhook_base_url:
         bot = Bot(token=settings.telegram_bot_token)
         await bot.set_webhook(
@@ -18,6 +23,13 @@ async def lifespan(_: FastAPI):
             secret_token=settings.telegram_webhook_secret or None,
             allowed_updates=dp.resolve_used_update_types(),
         )
+        if app_url:
+            await bot.set_chat_menu_button(
+                menu_button=MenuButtonWebApp(
+                    text="Open SILENT FORGE",
+                    web_app=WebAppInfo(url=app_url),
+                )
+            )
     try:
         yield
     finally:
@@ -26,7 +38,7 @@ async def lifespan(_: FastAPI):
             await bot.session.close()
 
 
-app = FastAPI(title="SILENT FORGE AI", version="0.1.1", lifespan=lifespan)
+app = FastAPI(title="SILENT FORGE AI", version="0.2.0", lifespan=lifespan)
 
 
 @app.get("/health")
@@ -35,12 +47,10 @@ async def health() -> dict[str, str]:
 
 
 @app.get("/")
-async def root() -> dict[str, str]:
-    return {
-        "name": "SILENT FORGE AI",
-        "status": "foundation",
-        "message": "Market feeds and signal validation are not yet enabled.",
-    }
+async def root():
+    if not WEBAPP_FILE.is_file():
+        raise HTTPException(status_code=500, detail="Mini App HTML file is missing")
+    return FileResponse(WEBAPP_FILE, media_type="text/html")
 
 
 @app.post("/telegram/webhook")
