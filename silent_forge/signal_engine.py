@@ -5,7 +5,6 @@ Scores are evidence scores, not probabilities or claims of profitability.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import sqrt
 from statistics import mean
 from typing import Literal
 
