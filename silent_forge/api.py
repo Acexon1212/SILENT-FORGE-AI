@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from aiogram import Bot
-from aiogram.types import MenuButtonWebApp, Update, WebAppInfo
+from aiogram.types import Update
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse
 
@@ -23,13 +23,6 @@ async def lifespan(_: FastAPI):
             secret_token=settings.telegram_webhook_secret or None,
             allowed_updates=dp.resolve_used_update_types(),
         )
-        if app_url:
-            await bot.set_chat_menu_button(
-                menu_button=MenuButtonWebApp(
-                    text="Open SILENT FORGE",
-                    web_app=WebAppInfo(url=app_url),
-                )
-            )
     try:
         yield
     finally:
