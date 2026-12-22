@@ -116,7 +116,7 @@ async function verifyTelegramSession(){
   panel.innerHTML='<b>[ ACCESS LOCKED ]</b> '+String(error.message||'Session verification failed').replace(/[<>&"]/g,'');
  }
 }
-verifyTelegramSession();
+const telegramAuthPromise=verifyTelegramSession();
 const screens=['home','markets','processing','result','expired','analyzing','outcome','settings','performance','about'];let currentMarket='assets';let timerId=null;let activeSignal=null;let entryTimerId=null;let analysisTimerId=null;
 function go(id){screens.forEach(s=>document.getElementById(s).classList.toggle('active',s===id));document.querySelectorAll('.bottom-nav button').forEach((b,i)=>b.classList.toggle('active',i===({home:0,markets:1,settings:2}[id]??-1)));if(id!=='result'&&timerId){clearInterval(timerId);timerId=null}window.scrollTo(0,0)}
 function updateSettingValue(id){document.getElementById(id+'-value').textContent=document.getElementById(id).value+'%'}
@@ -144,7 +144,7 @@ async function requestSignal(symbol){
  const panel=document.getElementById('processing-list');
  panel.innerHTML='<div class="row"><strong>01</strong><span>Selected instrument</span><strong>'+symbol+'</strong></div><p class="muted" id="request-status">Checking Telegram session…</p>';
  try{
-  if(!telegramAuthenticated)throw new Error('Telegram session is not verified. Open /start in @silentforgeaibot and launch using the OPEN SILENT FORGE APP button. Do not open the website URL directly.');
+  await telegramAuthPromise;if(!telegramAuthenticated)throw new Error(document.getElementById('auth-status').innerText.replace('[ ACCESS LOCKED ]','').replace('[ ACCESS ]','').trim()||'Telegram session verification failed.');
   document.getElementById('request-status').textContent='Requesting closed-candle analysis and order-flow evidence…';
   const r=await fetch(API_BASE+'/api/signal/'+encodeURIComponent(symbol),{headers:{'X-Telegram-Init-Data':telegramInitData}});
   const data=await r.json();if(!r.ok)throw new Error(data.detail||'Feed unavailable');
